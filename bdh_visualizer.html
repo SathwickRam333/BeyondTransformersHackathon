@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BDH Explorer — Post-Transformer Architecture Visualizer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg: #030712;
+  --surface: #0d1117;
+  --surface2: #161b22;
+  --border: #21262d;
+  --accent: #f97316;
+  --accent2: #fb923c;
+  --blue: #38bdf8;
+  --green: #4ade80;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --text: #e6edf3;
+  --muted: #7d8590;
+  --glow: rgba(249,115,22,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* HEADER */
+header {
+  padding: 2rem 3rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: rgba(3,7,18,0.95);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dragon-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--accent);
+  clip-path: polygon(50% 0%, 80% 20%, 100% 50%, 80% 80%, 50% 100%, 20% 80%, 0% 50%, 20% 20%);
+  animation: spin-slow 8s linear infinite;
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.logo h1 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo span { color: var(--accent); }
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+nav button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  transition: all 0.2s;
+}
+
+nav button:hover, nav button.active {
+  background: var(--surface2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+nav button.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* MAIN */
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem 3rem;
+}
+
+.section { display: none; }
+.section.active { display: block; }
+
+/* HERO */
+.hero {
+  padding: 4rem 0 3rem;
+  text-align: center;
+}
+
+.hero-badge {
+  display: inline-block;
+  background: rgba(249,115,22,0.1);
+  border: 1px solid rgba(249,115,22,0.3);
+  color: var(--accent);
+  padding: 0.3rem 1rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+
+.hero h2 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-bottom: 1rem;
+}
+
+.hero h2 em {
+  font-style: normal;
+  color: var(--accent);
+  position: relative;
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 1rem;
+  max-width: 600px;
+  margin: 0 auto 3rem;
+  line-height: 1.7;
+}
+
+/* CARDS GRID */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
+.card {
+  background: var(--surface);
+  padding: 2rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.card:hover { background: var(--surface2); }
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.card:hover::before { opacity: 1; }
+
+.card-icon {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.card h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.card p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.card .tag {
+  display: inline-block;
+  margin-top: 1rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--accent);
+  background: rgba(249,115,22,0.08);
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+}
+
+/* COMPARISON TABLE */
+.compare-table {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.compare-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.compare-table th {
+  padding: 1rem 1.5rem;
+  text-align: left;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.compare-table th:nth-child(2) { color: var(--blue); }
+.compare-table th:nth-child(3) { color: var(--accent); }
+
+.compare-table td {
+  padding: 0.9rem 1.5rem;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.compare-table tr:last-child td { border-bottom: none; }
+
+.compare-table td:first-child {
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+}
+
+.compare-table td:nth-child(2) { color: #93c5fd; }
+.compare-table td:nth-child(3) { color: var(--accent2); }
+
+.badge-good {
+  background: rgba(74,222,128,0.1);
+  color: var(--green);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-family: 'Space Mono', monospace;
+}
+
+.badge-bad {
+  background: rgba(248,113,113,0.1);
+  color: var(--red);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-family: 'Space Mono', monospace;
+}
+
+/* VISUALIZATIONS */
+.viz-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.viz-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.viz-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.viz-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot-transformer { width:8px; height:8px; border-radius:50%; background:var(--blue); }
+.dot-bdh { width:8px; height:8px; border-radius:50%; background:var(--accent); }
+
+.viz-body {
+  padding: 1.5rem;
+  position: relative;
+}
+
+canvas {
+  width: 100%;
+  display: block;
+  border-radius: 6px;
+}
+
+.viz-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+/* SPARSITY VIZ */
+.sparsity-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.neuron-grid {
+  display: grid;
+  gap: 2px;
+}
+
+.neuron {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+.neuron.active-transformer { background: #38bdf8; box-shadow: 0 0 4px #38bdf8; }
+.neuron.active-bdh { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.neuron.inactive { background: var(--surface2); }
+
+/* MEMORY VIZ */
+.memory-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.memory-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.memory-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  width: 80px;
+  flex-shrink: 0;
+}
+
+.memory-bar-wrap {
+  flex: 1;
+  height: 20px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.memory-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bar-transformer { background: linear-gradient(90deg, #1d4ed8, #38bdf8); }
+.bar-bdh { background: linear-gradient(90deg, #c2410c, var(--accent)); }
+
+.memory-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  width: 60px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* GRAPH VIZ */
+#graph-canvas {
+  background: var(--surface2);
+  border-radius: 8px;
+}
+
+/* HEBBIAN VIZ */
+.synapse-matrix {
+  display: grid;
+  gap: 2px;
+}
+
+.synapse-cell {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  transition: background 0.5s, opacity 0.5s;
+}
+
+/* CONTROLS */
+.controls {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+
+.btn:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+  font-weight: 700;
+}
+
+.btn.primary:hover {
+  background: var(--accent2);
+  color: #000;
+}
+
+.btn.running {
+  background: rgba(249,115,22,0.1);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* TOKEN INPUT */
+.token-input {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+
+.token-input input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.token-input input:focus { border-color: var(--accent); }
+
+/* TOKENS DISPLAY */
+.tokens-flow {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.token-chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.token-chip.processing {
+  border-color: var(--accent);
+  background: rgba(249,115,22,0.1);
+  color: var(--accent);
+  box-shadow: 0 0 12px var(--glow);
+}
+
+.token-chip.done {
+  border-color: var(--green);
+  background: rgba(74,222,128,0.05);
+  color: var(--green);
+}
+
+/* STAT CARDS */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
+.stat {
+  background: var(--surface);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.25rem;
+}
+
+.stat-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-delta {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  margin-top: 0.25rem;
+}
+
+.delta-good { color: var(--green); }
+.delta-bad { color: var(--red); }
+
+/* SYNAPSE PROBE */
+.probe-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.probe-panel h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.probe-panel p {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.synapse-concepts {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.concept-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  transition: all 0.2s;
+}
+
+.concept-btn:hover, .concept-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(249,115,22,0.08);
+}
+
+.synapse-result {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  line-height: 1.8;
+  min-height: 80px;
+}
+
+.highlight-word {
+  color: var(--accent);
+  background: rgba(249,115,22,0.12);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+/* SECTION TITLES */
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.section-subtitle {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+/* FOOTER */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 2rem 3rem;
+  margin-top: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+}
+
+/* ANIMATIONS */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 4px var(--accent); }
+  50% { box-shadow: 0 0 20px var(--accent), 0 0 40px var(--glow); }
+}
+
+.pulse { animation: pulse 2s ease-in-out infinite; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  main { padding: 1.5rem; }
+  .viz-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  header { padding: 1rem 1.5rem; }
+  nav { display: none; }
+}
+
+/* LIVE COUNTER */
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  display: inline-block;
+  animation: pulse 1.5s ease-in-out infinite;
+  margin-right: 0.4rem;
+}
+
+/* PROGRESS BAR */
+.progress-wrap {
+  height: 3px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+/* ARCHITECTURE DIAGRAM */
+.arch-diagram {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.arch-row {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+  margin-bottom: 1.5rem;
+}
+
+.arch-block {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.arch-block h4 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.arch-block p {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.arch-block.transformer { border-top: 2px solid var(--blue); }
+.arch-block.bdh { border-top: 2px solid var(--accent); }
+
+.arch-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* TOOLTIP */
+.tooltip {
+  position: absolute;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  pointer-events: none;
+  z-index: 50;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="dragon-icon"></div>
+    <h1>BDH <span>Explorer</span></h1>
+  </div>
+  <nav>
+    <button class="active" onclick="showSection('overview', this)">Overview</button>
+    <button onclick="showSection('sparsity', this)">Sparsity</button>
+    <button onclick="showSection('memory', this)">Memory</button>
+    <button onclick="showSection('hebbian', this)">Hebbian</button>
+    <button onclick="showSection('graph', this)">Graph</button>
+    <button onclick="showSection('probe', this)">Synapse Probe</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- OVERVIEW SECTION -->
+<div id="section-overview" class="section active">
+  <div class="hero">
+    <div class="hero-badge">🐉 Post-Transformer Architecture</div>
+    <h2>The Dragon <em>Hatchling</em><br>Thinks Differently</h2>
+    <p>Interactive exploration of BDH's core architectural breakthroughs — sparse activations, constant memory, Hebbian learning, and interpretable graph structure.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-value" style="color:var(--accent)">~5%</div>
+      <div class="stat-label">Neurons Fire</div>
+      <div class="stat-delta delta-good">vs ~100% in Transformers</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--green)">O(T)</div>
+      <div class="stat-label">Attention Complexity</div>
+      <div class="stat-delta delta-good">vs O(T²) in Transformers</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--blue)">∞</div>
+      <div class="stat-label">Context Length</div>
+      <div class="stat-delta delta-good">Constant memory size</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--purple)">#1</div>
+      <div class="stat-label">HuggingFace Paper</div>
+      <div class="stat-delta delta-good">#2 paper of 2025</div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card" onclick="showSection('sparsity', document.querySelector('nav button:nth-child(2)'))">
+      <div class="card-icon">⚡</div>
+      <h3>Sparse Activations</h3>
+      <p>Only ~5% of neurons fire per token. Natural sparsity without pruning or regularization — emergent from the architecture itself.</p>
+      <span class="tag">→ Visualize</span>
+    </div>
+    <div class="card" onclick="showSection('memory', document.querySelector('nav button:nth-child(3)'))">
+      <div class="card-icon">📐</div>
+      <h3>Constant Memory</h3>
+      <p>Hebbian synaptic state stays fixed at O(n×d) regardless of sequence length. Runs 50k+ tokens where transformers crash at 12k.</p>
+      <span class="tag">→ Visualize</span>
+    </div>
+    <div class="card" onclick="showSection('hebbian', document.querySelector('nav button:nth-child(4)'))">
+      <div class="card-icon">🧠</div>
+      <h3>Hebbian Learning</h3>
+      <p>"Neurons that fire together, wire together." BDH learns during inference — no backpropagation required.</p>
+      <span class="tag">→ Animate</span>
+    </div>
+    <div class="card" onclick="showSection('graph', document.querySelector('nav button:nth-child(5)'))">
+      <div class="card-icon">🕸️</div>
+      <h3>Scale-Free Graph</h3>
+      <p>Knowledge organized as a hub-and-spoke graph topology — not dense matrix multiplications. Directly visualizable.</p>
+      <span class="tag">→ Explore</span>
+    </div>
+    <div class="card" onclick="showSection('probe', document.querySelector('nav button:nth-child(6)'))">
+      <div class="card-icon">🔬</div>
+      <h3>Monosemantic Synapses</h3>
+      <p>Individual synapses reliably encode single concepts — currency, countries, names. Built-in interpretability.</p>
+      <span class="tag">→ Probe</span>
+    </div>
+    <div class="card">
+      <div class="card-icon">🧩</div>
+      <h3>Model Merging</h3>
+      <p>Train models independently and concatenate them. A French + Spanish translator simply stacked together — architecturally native composability.</p>
+      <span class="tag">Coming Soon</span>
+    </div>
+  </div>
+
+  <div class="compare-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>🔵 Transformer</th>
+          <th>🟠 BDH Dragon Hatchling</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Structure</td>
+          <td>Dense matrix layers</td>
+          <td>Scale-free graph of neurons</td>
+        </tr>
+        <tr>
+          <td>Activation</td>
+          <td><span class="badge-bad">~100% neurons fire</span></td>
+          <td><span class="badge-good">~5% neurons fire</span></td>
+        </tr>
+        <tr>
+          <td>Memory</td>
+          <td><span class="badge-bad">KV-cache grows with context</span></td>
+          <td><span class="badge-good">Hebbian state (constant size)</span></td>
+        </tr>
+        <tr>
+          <td>Attention</td>
+          <td><span class="badge-bad">O(T²) complexity</span></td>
+          <td><span class="badge-good">O(T) linear complexity</span></td>
+        </tr>
+        <tr>
+          <td>Interpretability</td>
+          <td><span class="badge-bad">Black box</span></td>
+          <td><span class="badge-good">Graph directly visualizable</span></td>
+        </tr>
+        <tr>
+          <td>Learning</td>
+          <td>Frozen weights at inference</td>
+          <td>Continuous Hebbian updates</td>
+        </tr>
+        <tr>
+          <td>Max Context (T4 GPU)</td>
+          <td><span class="badge-bad">~12k tokens (crashes)</span></td>
+          <td><span class="badge-good">50k+ tokens (flat memory)</span></td>
+        </tr>
+        <tr>
+          <td>Model Merging</td>
+          <td>Complex fine-tuning required</td>
+          <td>Simple concatenation</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SPARSITY SECTION -->
+<div id="section-sparsity" class="section">
+  <div class="section-title">Sparse Brain vs Dense Brain</div>
+  <div class="section-subtitle">Feed identical tokens into both architectures. BDH fires ~5% of neurons. Transformers activate nearly all of them. Click "Process Token" to see the contrast.</div>
+
+  <div class="controls">
+    <button class="btn primary" onclick="processToken()">▶ Process Token</button>
+    <button class="btn" onclick="runAutoDemo()">⚡ Auto Demo</button>
+    <button class="btn" onclick="resetSparsity()">↺ Reset</button>
+    <span style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-left:1rem;">
+      Token: <span id="current-token" style="color:var(--accent)">"the"</span>
+    </span>
+  </div>
+
+  <div class="tokens-flow" id="tokens-flow">
+    <div class="token-chip">the</div>
+    <div class="token-chip">dragon</div>
+    <div class="token-chip">hatchling</div>
+    <div class="token-chip">thinks</div>
+    <div class="token-chip">differently</div>
+    <div class="token-chip">than</div>
+    <div class="token-chip">transformers</div>
+    <div class="token-chip">do</div>
+  </div>
+
+  <div class="viz-grid">
+    <div class="viz-panel">
+      <div class="viz-header">
+        <div class="viz-title"><div class="dot-transformer"></div>Transformer — Dense Activation</div>
+        <span id="transformer-pct" style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--red)">~97% active</span>
+      </div>
+      <div class="viz-body">
+        <div id="transformer-neurons" class="neuron-grid" style="grid-template-columns: repeat(20, 1fr);"></div>
+        <div class="viz-label">200 neurons shown. Nearly all fire for any input — computationally expensive, hard to interpret.</div>
+      </div>
+    </div>
+    <div class="viz-panel">
+      <div class="viz-header">
+        <div class="viz-title"><div class="dot-bdh"></div>BDH Dragon Hatchling — Sparse Activation</div>
+        <span id="bdh-pct" style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--green)">~5% active</span>
+      </div>
+      <div class="viz-body">
+        <div id="bdh-neurons" class="neuron-grid" style="grid-template-columns: repeat(20, 1fr);"></div>
+        <div class="viz-label">200 neurons shown. Only ~10 fire — you can trace exactly which ones matter. Built-in interpretability.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arch-diagram">
+    <h3 style="margin-bottom:1.5rem;font-size:1rem;font-weight:700;">Why Sparsity Matters</h3>
+    <div class="arch-row">
+      <div class="arch-block transformer">
+        <h4>🔵 Transformer Dense Activation</h4>
+        <p>All neurons activate for every token. Computationally expensive. Multiple tokens encode in the same neuron (polysemanticity). Hard to trace "why" any output was produced.</p>
+      </div>
+      <div class="arch-vs">VS</div>
+      <div class="arch-block bdh">
+        <h4>🟠 BDH Sparse Activation</h4>
+        <p>ReLU non-linearity creates natural sparsity. ~5% of neurons fire. Each neuron tends to encode a single concept (monosemanticity). You can literally point to the neuron and say "this encodes currency names."</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MEMORY SECTION -->
+<div id="section-memory" class="section">
+  <div class="section-title">Memory That Doesn't Grow</div>
+  <div class="section-subtitle">As context length increases, Transformer KV-cache grows linearly and eventually crashes GPU memory. BDH's Hebbian state stays fixed — infinite context at constant cost.</div>
+
+  <div class="controls">
+    <button class="btn primary" onclick="runMemoryDemo()">▶ Simulate Context Growth</button>
+    <button class="btn" onclick="resetMemory()">↺ Reset</button>
+    <span id="memory-status" style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-left:1rem;"></span>
+  </div>
+
+  <div class="viz-panel" style="margin-bottom:2rem;">
+    <div class="viz-header">
+      <div class="viz-title">Memory Usage vs Context Length</div>
+      <span style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted)"><span class="live-dot"></span>Live simulation</span>
+    </div>
+    <div class="viz-body">
+      <canvas id="memory-canvas" height="280"></canvas>
+      <div class="viz-label">Transformer KV-cache grows linearly → crashes at ~12k tokens on T4 GPU. BDH synaptic state remains constant.</div>
+    </div>
+  </div>
+
+  <div class="memory-bars" id="memory-bars-live">
+    <div style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;">Current Memory Usage</div>
+    <!-- dynamically filled -->
+  </div>
+</div>
+
+<!-- HEBBIAN SECTION -->
+<div id="section-hebbian" class="section">
+  <div class="section-title">Neurons That Fire Together, Wire Together</div>
+  <div class="section-subtitle">Watch BDH's synaptic state (σ matrix) evolve in real-time as tokens are processed. Connections strengthen when co-activation happens — no backpropagation needed.</div>
+
+  <div class="controls">
+    <button class="btn primary" id="hebbian-btn" onclick="startHebbian()">▶ Start Learning</button>
+    <button class="btn" onclick="resetHebbian()">↺ Reset</button>
+    <span id="hebbian-step" style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-left:1rem;">Step: 0 / 50</span>
+  </div>
+
+  <div class="viz-grid">
+    <div class="viz-panel">
+      <div class="viz-header">
+        <div class="viz-title">Synaptic State σ (Fast Weights)</div>
+        <span id="synapse-strength" style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--accent)">Avg: 0.00</span>
+      </div>
+      <div class="viz-body">
+        <div id="synapse-matrix" class="synapse-matrix" style="grid-template-columns: repeat(20, 1fr); gap: 2px;"></div>
+        <div class="viz-label">20×20 synaptic weight matrix. Brighter = stronger connection. Connections strengthen during token processing.</div>
+      </div>
+    </div>
+    <div class="viz-panel">
+      <div class="viz-header">
+        <div class="viz-title">Synaptic Strength Over Time</div>
+      </div>
+      <div class="viz-body">
+        <canvas id="hebbian-chart" height="220"></canvas>
+        <div class="viz-label">Mean synaptic weight grows as model processes more tokens — learning without gradient descent.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arch-diagram">
+    <h3 style="margin-bottom:1rem;font-size:1rem;font-weight:700;">Hebbian Rule</h3>
+    <div style="font-family:'Space Mono',monospace;font-size:0.8rem;background:var(--surface2);padding:1.25rem;border-radius:8px;border:1px solid var(--border);line-height:2.2;color:var(--text)">
+      σ_new = σ_old + <span style="color:var(--accent)">η</span> · (x_pre ⊗ x_post)<br>
+      <span style="color:var(--muted);font-size:0.7rem;">η = learning rate &nbsp;|&nbsp; x_pre = pre-synaptic activation &nbsp;|&nbsp; x_post = post-synaptic activation<br>
+      When two neurons co-activate, the connection between them strengthens. This is inference-time learning.</span>
+    </div>
+  </div>
+</div>
+
+<!-- GRAPH SECTION -->
+<div id="section-graph" class="section">
+  <div class="section-title">Scale-Free Graph Topology</div>
+  <div class="section-subtitle">BDH organizes knowledge as a scale-free graph — hub neurons connect to many others while most neurons have few connections. This structure emerges spontaneously during training.</div>
+
+  <div class="controls">
+    <button class="btn primary" onclick="initGraph()">▶ Animate Graph</button>
+    <button class="btn" onclick="addNodes()">+ Add Neurons</button>
+    <button class="btn" onclick="highlightHubs()">★ Highlight Hubs</button>
+    <button class="btn" onclick="resetGraph()">↺ Reset</button>
+  </div>
+
+  <div class="viz-panel" style="margin-bottom:2rem;">
+    <div class="viz-header">
+      <div class="viz-title">Emergent Graph Topology — G_x = E @ D_x</div>
+      <span style="font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted)">Hover neurons to see connections</span>
+    </div>
+    <div class="viz-body" style="padding:0;">
+      <canvas id="graph-canvas" height="400"></canvas>
+      <div class="viz-label" style="padding:0 1.5rem 1rem;">Hub neurons (large) connect to many others — scale-free power law distribution. Unlike transformer's uniform dense connections.</div>
+    </div>
+  </div>
+
+  <div class="arch-diagram">
+    <h3 style="margin-bottom:1rem;font-size:1rem;font-weight:700;">Scale-Free vs Dense</h3>
+    <div class="arch-row">
+      <div class="arch-block transformer">
+        <h4>🔵 Transformer: Dense Matrix</h4>
+        <p>Every layer is a full matrix multiplication. Every token attends to every other token (O(T²)). No meaningful structure emerges. Just numbers in a rectangle.</p>
+      </div>
+      <div class="arch-vs">VS</div>
+      <div class="arch-block bdh">
+        <h4>🟠 BDH: Scale-Free Graph</h4>
+        <p>Hub neurons emerge naturally — a few neurons become highly connected while most stay sparse. This mirrors how biological brains organize. You can visualize it as a literal graph.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROBE SECTION -->
+<div id="section-probe" class="section">
+  <div class="section-title">Monosemantic Synapse Probe</div>
+  <div class="section-subtitle">In BDH, individual synapses reliably encode single concepts — currency names, country names, numbers — consistent across languages. Click a concept to probe which synapses activate.</div>
+
+  <div class="probe-panel">
+    <h3>Concept Probe</h3>
+    <p>Select a concept category to see which synapse cluster activates. BDH's sparse activations make it possible to identify "currency synapses", "country synapses", etc.</p>
+
+    <div class="synapse-concepts">
+      <button class="concept-btn active" onclick="probeConcept('currency', this)">💰 Currency</button>
+      <button class="concept-btn" onclick="probeConcept('country', this)">🌍 Countries</button>
+      <button class="concept-btn" onclick="probeConcept('numbers', this)">🔢 Numbers</button>
+      <button class="concept-btn" onclick="probeConcept('names', this)">👤 Names</button>
+      <button class="concept-btn" onclick="probeConcept('animals', this)">🐾 Animals</button>
+      <button class="concept-btn" onclick="probeConcept('science', this)">🔬 Science</button>
+    </div>
+
+    <div class="synapse-result" id="probe-result">
+      <span style="color:var(--muted)">Click a concept above to see which synapses activate...</span>
+    </div>
+  </div>
+
+  <div class="viz-grid">
+    <div class="viz-panel">
+      <div class="viz-header">
+        <div class="viz-title">Synapse Activation Map</div>
+        <span id="probe-label" style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--accent)">Currency</span>
+      </div>
+      <div class="viz-body">
+        <div id="probe-matrix" class="synapse-matrix" style="grid-template-columns: repeat(25, 1fr); gap: 1.5px;"></div>
+        <div class="viz-label">25×25 synapse map. Orange = active for this concept. Same synapses fire consistently across languages.</div>
+      </div>
+    </div>
+    <div class="viz-panel">
+      <div class="viz-header">
+        <div class="viz-title">Transformer: Polysemantic Neurons</div>
+        <span style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--red)">No clear pattern</span>
+      </div>
+      <div class="viz-body">
+        <div id="transformer-probe-matrix" class="synapse-matrix" style="grid-template-columns: repeat(25, 1fr); gap: 1.5px;"></div>
+        <div class="viz-label">Transformer neurons encode multiple unrelated concepts simultaneously — no interpretable structure.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <span>🐉 BDH Explorer — Post-Transformer Hackathon Submission</span>
+  <span>Built on Pathway's Dragon Hatchling Architecture · <a href="https://arxiv.org/abs/2509.26507" style="color:var(--accent);text-decoration:none;">arxiv:2509.26507</a></span>
+</footer>
+
+<script>
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  // init section
+  if (name === 'sparsity') initSparsity();
+  if (name === 'memory') initMemoryChart();
+  if (name === 'hebbian') initHebbian();
+  if (name === 'graph') initGraph();
+  if (name === 'probe') initProbe();
+}
+
+// ─── SPARSITY ─────────────────────────────────────────────────────────────────
+const TOKENS = ['the','dragon','hatchling','thinks','differently','than','transformers','do'];
+let tokenIdx = 0;
+let autoInterval = null;
+
+function initSparsity() {
+  const tContainer = document.getElementById('transformer-neurons');
+  const bContainer = document.getElementById('bdh-neurons');
+  tContainer.innerHTML = '';
+  bContainer.innerHTML = '';
+  for (let i = 0; i < 200; i++) {
+    let t = document.createElement('div');
+    t.className = 'neuron inactive';
+    t.style.height = '10px';
+    tContainer.appendChild(t);
+
+    let b = document.createElement('div');
+    b.className = 'neuron inactive';
+    b.style.height = '10px';
+    bContainer.appendChild(b);
+  }
+}
+
+function processToken() {
+  const token = TOKENS[tokenIdx % TOKENS.length];
+  document.getElementById('current-token').textContent = `"${token}"`;
+
+  // Update token chips
+  document.querySelectorAll('.token-chip').forEach((c, i) => {
+    c.classList.remove('processing','done');
+    if (i === tokenIdx % TOKENS.length) c.classList.add('processing');
+    else if (i < tokenIdx % TOKENS.length) c.classList.add('done');
+  });
+
+  tokenIdx++;
+
+  // Transformer: 95% active
+  const tNeurons = document.querySelectorAll('#transformer-neurons .neuron');
+  let tActive = 0;
+  tNeurons.forEach(n => {
+    const active = Math.random() < 0.95;
+    if (active) {
+      n.className = 'neuron active-transformer';
+      tActive++;
+    } else {
+      n.className = 'neuron inactive';
+    }
+  });
+  document.getElementById('transformer-pct').textContent = `~${Math.round(tActive/2)}% active`;
+
+  // BDH: 5% active
+  const bNeurons = document.querySelectorAll('#bdh-neurons .neuron');
+  let bActive = 0;
+  bNeurons.forEach(n => {
+    const active = Math.random() < 0.05;
+    if (active) {
+      n.className = 'neuron active-bdh';
+      bActive++;
+    } else {
+      n.className = 'neuron inactive';
+    }
+  });
+  document.getElementById('bdh-pct').textContent = `~${Math.round(bActive/2)}% active`;
+}
+
+function runAutoDemo() {
+  if (autoInterval) { clearInterval(autoInterval); autoInterval = null; return; }
+  autoInterval = setInterval(processToken, 700);
+}
+
+function resetSparsity() {
+  if (autoInterval) { clearInterval(autoInterval); autoInterval = null; }
+  tokenIdx = 0;
+  document.querySelectorAll('.token-chip').forEach(c => c.classList.remove('processing','done'));
+  document.querySelectorAll('#transformer-neurons .neuron, #bdh-neurons .neuron').forEach(n => {
+    n.className = 'neuron inactive';
+  });
+  document.getElementById('transformer-pct').textContent = '~97% active';
+  document.getElementById('bdh-pct').textContent = '~5% active';
+  document.getElementById('current-token').textContent = '"the"';
+}
+
+// ─── MEMORY CHART ─────────────────────────────────────────────────────────────
+let memoryChart = null;
+let memoryAnimation = null;
+const contextLengths = [];
+const transformerMem = [];
+const bdhMem = [];
+
+function initMemoryChart() {
+  const canvas = document.getElementById('memory-canvas');
+  canvas.width = canvas.parentElement.offsetWidth - 48;
+
+  // Init live bars
+  const bars = document.getElementById('memory-bars-live');
+  bars.innerHTML = `
+    <div style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);margin-bottom:0.75rem;">Current Memory Usage</div>
+    <div class="memory-row">
+      <div class="memory-label">Transformer</div>
+      <div class="memory-bar-wrap"><div class="memory-bar-fill bar-transformer" id="bar-t" style="width:5%"></div></div>
+      <div class="memory-value" id="val-t" style="color:#38bdf8">0.5 GB</div>
+    </div>
+    <div class="memory-row">
+      <div class="memory-label">BDH</div>
+      <div class="memory-bar-wrap"><div class="memory-bar-fill bar-bdh" id="bar-b" style="width:5%"></div></div>
+      <div class="memory-value" id="val-b" style="color:var(--accent)">0.5 GB</div>
+    </div>
+  `;
+  drawMemoryChart([], [], [], canvas);
+}
+
+function drawMemoryChart(ctxLens, tMem, bMem, canvas) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = { top: 20, right: 30, bottom: 50, left: 60 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  // Background grid
+  ctx.strokeStyle = '#21262d';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.top + (cH / 5) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+  }
+  for (let i = 0; i <= 6; i++) {
+    const x = pad.left + (cW / 6) * i;
+    ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + cH); ctx.stroke();
+  }
+
+  if (ctxLens.length < 2) {
+    // Draw axes only
+    ctx.strokeStyle = '#7d8590'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, pad.top + cH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.left, pad.top + cH); ctx.lineTo(pad.left + cW, pad.top + cH); ctx.stroke();
+
+    ctx.fillStyle = '#7d8590'; ctx.font = '10px Space Mono'; ctx.textAlign = 'center';
+    ctx.fillText('Context Length (tokens)', pad.left + cW/2, H - 5);
+    ctx.save(); ctx.translate(14, pad.top + cH/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('Memory (GB)', 0, 0); ctx.restore();
+    return;
+  }
+
+  const maxMem = Math.max(...tMem.filter(v => v !== null), ...bMem) * 1.1;
+  const maxCtx = ctxLens[ctxLens.length - 1];
+
+  const toX = v => pad.left + (v / maxCtx) * cW;
+  const toY = v => pad.top + cH - (v / maxMem) * cH;
+
+  // Crash zone
+  const crashX = toX(12000);
+  if (crashX < pad.left + cW) {
+    ctx.fillStyle = 'rgba(248,113,113,0.06)';
+    ctx.fillRect(crashX, pad.top, pad.left + cW - crashX, cH);
+    ctx.strokeStyle = 'rgba(248,113,113,0.3)'; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(crashX, pad.top); ctx.lineTo(crashX, pad.top + cH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(248,113,113,0.7)'; ctx.font = '9px Space Mono'; ctx.textAlign = 'center';
+    ctx.fillText('CRASH ZONE', crashX + 30, pad.top + 14);
+  }
+
+  // BDH line
+  ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5; ctx.setLineDash([]);
+  ctx.beginPath();
+  bMem.forEach((v, i) => {
+    if (i === 0) ctx.moveTo(toX(ctxLens[i]), toY(v));
+    else ctx.lineTo(toX(ctxLens[i]), toY(v));
+  });
+  ctx.stroke();
+
+  // Transformer line
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  let started = false;
+  tMem.forEach((v, i) => {
+    if (v === null) return;
+    if (!started) { ctx.moveTo(toX(ctxLens[i]), toY(v)); started = true; }
+    else ctx.lineTo(toX(ctxLens[i]), toY(v));
+  });
+  ctx.stroke();
+
+  // Crash marker
+  const crashIdx = tMem.findIndex(v => v === null);
+  if (crashIdx > 0) {
+    const cx = toX(ctxLens[crashIdx - 1]);
+    const cy = toY(tMem[crashIdx - 1]);
+    ctx.fillStyle = '#f87171';
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 10px Space Mono'; ctx.textAlign = 'left';
+    ctx.fillText('OOM!', cx + 8, cy - 4);
+  }
+
+  // Axes
+  ctx.strokeStyle = '#7d8590'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, pad.top + cH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.left, pad.top + cH); ctx.lineTo(pad.left + cW, pad.top + cH); ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#7d8590'; ctx.font = '10px Space Mono'; ctx.textAlign = 'center';
+  ctx.fillText('Context Length (tokens)', pad.left + cW/2, H - 5);
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.top + (cH/5)*i;
+    const val = maxMem * (1 - i/5);
+    ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(1) + 'G', pad.left - 6, y + 4);
+  }
+  const steps = 6;
+  for (let i = 0; i <= steps; i++) {
+    const x = pad.left + (cW/steps)*i;
+    const val = Math.round((maxCtx / steps) * i);
+    ctx.textAlign = 'center';
+    ctx.fillText(val >= 1000 ? (val/1000).toFixed(0)+'k' : val, x, pad.top + cH + 18);
+  }
+
+  // Legend
+  ctx.fillStyle = '#38bdf8'; ctx.fillRect(pad.left, pad.top - 15, 12, 3);
+  ctx.fillStyle = '#7d8590'; ctx.font = '10px Space Mono'; ctx.textAlign = 'left';
+  ctx.fillText('Transformer (KV-cache)', pad.left + 16, pad.top - 10);
+  ctx.fillStyle = '#f97316'; ctx.fillRect(pad.left + 180, pad.top - 15, 12, 3);
+  ctx.fillStyle = '#7d8590';
+  ctx.fillText('BDH (Hebbian state)', pad.left + 196, pad.top - 10);
+}
+
+function runMemoryDemo() {
+  if (memoryAnimation) { clearInterval(memoryAnimation); memoryAnimation = null; }
+  contextLengths.length = 0; transformerMem.length = 0; bdhMem.length = 0;
+
+  let step = 0;
+  const canvas = document.getElementById('memory-canvas');
+  const maxSteps = 60;
+
+  memoryAnimation = setInterval(() => {
+    const ctx = step * 1000;
+    contextLengths.push(ctx);
+    const tMem = ctx <= 12000 ? (0.5 + ctx * 0.001) : null;
+    const bMem = 0.5; // constant
+    transformerMem.push(tMem);
+    bdhMem.push(bMem);
+
+    const lastT = tMem !== null ? tMem : transformerMem.find(v => v !== null) || 0.5;
+    document.getElementById('bar-t').style.width = Math.min(tMem !== null ? (tMem / 15) * 100 : 100, 100) + '%';
+    document.getElementById('bar-b').style.width = '5%';
+    document.getElementById('val-t').textContent = tMem !== null ? tMem.toFixed(1) + ' GB' : '💥 OOM';
+    document.getElementById('val-t').style.color = tMem !== null ? '#38bdf8' : '#f87171';
+    document.getElementById('val-b').textContent = '0.5 GB';
+
+    const status = document.getElementById('memory-status');
+    status.textContent = `Context: ${ctx.toLocaleString()} tokens`;
+    if (tMem === null) status.style.color = '#f87171';
+
+    canvas.width = canvas.parentElement.offsetWidth - 48;
+    drawMemoryChart(contextLengths, transformerMem, bdhMem, canvas);
+
+    step++;
+    if (step > maxSteps) { clearInterval(memoryAnimation); memoryAnimation = null; }
+  }, 100);
+}
+
+function resetMemory() {
+  if (memoryAnimation) { clearInterval(memoryAnimation); memoryAnimation = null; }
+  contextLengths.length = 0; transformerMem.length = 0; bdhMem.length = 0;
+  document.getElementById('memory-status').textContent = '';
+  const canvas = document.getElementById('memory-canvas');
+  canvas.width = canvas.parentElement.offsetWidth - 48;
+  drawMemoryChart([], [], [], canvas);
+  document.getElementById('bar-t').style.width = '5%';
+  document.getElementById('bar-b').style.width = '5%';
+  document.getElementById('val-t').textContent = '0.5 GB';
+  document.getElementById('val-t').style.color = '#38bdf8';
+  document.getElementById('val-b').textContent = '0.5 GB';
+}
+
+// ─── HEBBIAN ─────────────────────────────────────────────────────────────────
+let hebbianMatrix = [];
+let hebbianStep = 0;
+let hebbianInterval = null;
+const hebbianHistory = [];
+
+function initHebbian() {
+  hebbianMatrix = Array.from({length:400}, () => 0);
+  hebbianStep = 0;
+  hebbianHistory.length = 0;
+  renderSynapseMatrix();
+  renderHebbianChart();
+  document.getElementById('hebbian-step').textContent = 'Step: 0 / 50';
+  document.getElementById('synapse-strength').textContent = 'Avg: 0.00';
+}
+
+function renderSynapseMatrix() {
+  const container = document.getElementById('synapse-matrix');
+  container.innerHTML = '';
+  hebbianMatrix.forEach(v => {
+    const cell = document.createElement('div');
+    cell.className = 'synapse-cell';
+    cell.style.height = '16px';
+    const intensity = Math.min(v, 1);
+    const r = Math.round(249 * intensity);
+    const g = Math.round(115 * intensity);
+    const b = Math.round(22 * intensity);
+    cell.style.background = intensity < 0.05 ? '#161b22' : `rgb(${r},${g},${b})`;
+    cell.style.opacity = 0.2 + intensity * 0.8;
+    container.appendChild(cell);
+  });
+}
+
+function renderHebbianChart() {
+  const canvas = document.getElementById('hebbian-chart');
+  canvas.width = canvas.parentElement.offsetWidth - 48;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  const pad = {top:15,right:20,bottom:35,left:50};
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
+  for (let i=0;i<=4;i++) {
+    const y = pad.top + (cH/4)*i;
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
+  }
+
+  if (hebbianHistory.length < 2) {
+    ctx.strokeStyle = '#7d8590'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, pad.top+cH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.left, pad.top+cH); ctx.lineTo(pad.left+cW, pad.top+cH); ctx.stroke();
+    ctx.fillStyle='#7d8590'; ctx.font='10px Space Mono'; ctx.textAlign='center';
+    ctx.fillText('Steps', pad.left+cW/2, H-5);
+    return;
+  }
+
+  const maxVal = Math.max(...hebbianHistory) * 1.1 || 1;
+  const toX = i => pad.left + (i / (hebbianHistory.length-1)) * cW;
+  const toY = v => pad.top + cH - (v/maxVal)*cH;
+
+  // Fill
+  ctx.beginPath();
+  hebbianHistory.forEach((v,i) => {
+    if (i===0) ctx.moveTo(toX(i), toY(v));
+    else ctx.lineTo(toX(i), toY(v));
+  });
+  ctx.lineTo(toX(hebbianHistory.length-1), pad.top+cH);
+  ctx.lineTo(pad.left, pad.top+cH);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(249,115,22,0.1)';
+  ctx.fill();
+
+  // Line
+  ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  hebbianHistory.forEach((v,i) => {
+    if (i===0) ctx.moveTo(toX(i), toY(v));
+    else ctx.lineTo(toX(i), toY(v));
+  });
+  ctx.stroke();
+
+  // Axes
+  ctx.strokeStyle='#7d8590'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.left,pad.top); ctx.lineTo(pad.left,pad.top+cH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.left,pad.top+cH); ctx.lineTo(pad.left+cW,pad.top+cH); ctx.stroke();
+
+  ctx.fillStyle='#7d8590'; ctx.font='9px Space Mono';
+  for (let i=0;i<=4;i++) {
+    ctx.textAlign='right';
+    ctx.fillText((maxVal*(1-i/4)).toFixed(2), pad.left-4, pad.top+(cH/4)*i+4);
+  }
+  ctx.textAlign='center';
+  ctx.fillText('Steps', pad.left+cW/2, H-5);
+  ctx.fillText('Mean Synaptic Weight', pad.left+cW/2, pad.top-2);
+}
+
+function startHebbian() {
+  if (hebbianInterval) { clearInterval(hebbianInterval); hebbianInterval = null; document.getElementById('hebbian-btn').textContent='▶ Start Learning'; return; }
+  document.getElementById('hebbian-btn').textContent = '⏸ Pause';
+
+  hebbianInterval = setInterval(() => {
+    if (hebbianStep >= 50) {
+      clearInterval(hebbianInterval); hebbianInterval = null;
+      document.getElementById('hebbian-btn').textContent = '▶ Start Learning';
+      return;
+    }
+
+    // Simulate Hebbian update: random co-activations strengthen connections
+    const numUpdates = Math.floor(Math.random() * 15) + 5;
+    for (let u = 0; u < numUpdates; u++) {
+      const i = Math.floor(Math.random() * 400);
+      const eta = 0.03;
+      const pre = Math.random() < 0.05 ? Math.random() : 0;
+      const post = Math.random() < 0.05 ? Math.random() : 0;
+      hebbianMatrix[i] = Math.min(1, hebbianMatrix[i] + eta * pre * post * 10);
+      // Slow decay for non-active
+      if (Math.random() < 0.1) hebbianMatrix[i] *= 0.99;
+    }
+
+    const avg = hebbianMatrix.reduce((a,b)=>a+b,0) / hebbianMatrix.length;
+    hebbianHistory.push(avg);
+
+    hebbianStep++;
+    document.getElementById('hebbian-step').textContent = `Step: ${hebbianStep} / 50`;
+    document.getElementById('synapse-strength').textContent = `Avg: ${avg.toFixed(4)}`;
+
+    renderSynapseMatrix();
+    renderHebbianChart();
+  }, 200);
+}
+
+function resetHebbian() {
+  if (hebbianInterval) { clearInterval(hebbianInterval); hebbianInterval = null; }
+  document.getElementById('hebbian-btn').textContent = '▶ Start Learning';
+  initHebbian();
+}
+
+// ─── GRAPH ────────────────────────────────────────────────────────────────────
+let graphNodes = [];
+let graphEdges = [];
+let graphAnimFrame = null;
+let hoveredNode = null;
+
+function initGraph() {
+  const canvas = document.getElementById('graph-canvas');
+  canvas.width = canvas.parentElement.offsetWidth;
+
+  // Generate scale-free graph (Barabási–Albert style)
+  graphNodes = [];
+  graphEdges = [];
+
+  const N = 60;
+  // Create nodes with power-law degrees
+  for (let i = 0; i < N; i++) {
+    const isHub = i < 5;
+    const degree = isHub ? Math.floor(Math.random() * 15 + 10) : Math.floor(Math.random() * 4 + 1);
+    graphNodes.push({
+      id: i,
+      x: Math.random() * (canvas.width - 80) + 40,
+      y: Math.random() * (canvas.height - 80) + 40,
+      vx: (Math.random()-0.5)*0.5,
+      vy: (Math.random()-0.5)*0.5,
+      degree,
+      isHub,
+      r: isHub ? Math.random()*4+8 : Math.random()*2+3,
+      activation: 0,
+      concept: isHub ? ['currency','country','number','name','science'][i] : null
+    });
+  }
+
+  // Connect hubs to many nodes, others to fewer
+  graphNodes.forEach((n, i) => {
+    if (i < 5) {
+      // hub connects to many
+      const numConns = Math.floor(Math.random()*10+8);
+      for (let c = 0; c < numConns; c++) {
+        const target = Math.floor(Math.random() * N);
+        if (target !== i && !graphEdges.find(e => (e.a===i&&e.b===target)||(e.a===target&&e.b===i))) {
+          graphEdges.push({a: i, b: target, strength: Math.random()*0.7+0.1});
+        }
+      }
+    } else if (Math.random() < 0.3) {
+      const target = Math.floor(Math.random() < 0.6 ? Math.random()*5 : Math.random()*N);
+      if (target !== i && !graphEdges.find(e => (e.a===i&&e.b===target)||(e.a===target&&e.b===i))) {
+        graphEdges.push({a: i, b: target, strength: Math.random()*0.4+0.05});
+      }
+    }
+  });
+
+  canvas.addEventListener('mousemove', onGraphHover);
+  animateGraph();
+}
+
+function onGraphHover(e) {
+  const canvas = document.getElementById('graph-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+  hoveredNode = null;
+  graphNodes.forEach(n => {
+    const d = Math.hypot(n.x - mx, n.y - my);
+    if (d < n.r + 8) hoveredNode = n;
+  });
+}
+
+function animateGraph() {
+  if (graphAnimFrame) cancelAnimationFrame(graphAnimFrame);
+
+  const canvas = document.getElementById('graph-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Physics
+  graphNodes.forEach(n => {
+    // Random activation pulse
+    if (Math.random() < 0.02) n.activation = 1;
+    n.activation *= 0.95;
+
+    // Repulsion
+    graphNodes.forEach(o => {
+      if (o.id === n.id) return;
+      const dx = n.x - o.x, dy = n.y - o.y;
+      const d = Math.hypot(dx, dy) + 0.01;
+      const f = 200 / (d*d);
+      n.vx += (dx/d)*f*0.1;
+      n.vy += (dy/d)*f*0.1;
+    });
+
+    // Attraction to center
+    n.vx += (canvas.width/2 - n.x) * 0.0003;
+    n.vy += (canvas.height/2 - n.y) * 0.0003;
+
+    // Damping
+    n.vx *= 0.92; n.vy *= 0.92;
+    n.x += n.vx; n.y += n.vy;
+    n.x = Math.max(20, Math.min(canvas.width-20, n.x));
+    n.y = Math.max(20, Math.min(canvas.height-20, n.y));
+  });
+
+  // Edge spring
+  graphEdges.forEach(e => {
+    const a = graphNodes[e.a], b = graphNodes[e.b];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.hypot(dx, dy);
+    const targetD = 80;
+    const f = (d - targetD) * 0.005;
+    const fx = (dx/d)*f, fy = (dy/d)*f;
+    a.vx += fx; a.vy += fy;
+    b.vx -= fx; b.vy -= fy;
+  });
+
+  // Draw
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Background
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Edges
+  graphEdges.forEach(e => {
+    const a = graphNodes[e.a], b = graphNodes[e.b];
+    const isHovered = hoveredNode && (hoveredNode.id === e.a || hoveredNode.id === e.b);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = isHovered ? 'rgba(249,115,22,0.6)' : `rgba(56,189,248,${e.strength * 0.25})`;
+    ctx.lineWidth = isHovered ? 1.5 : e.strength * 1.5;
+    ctx.stroke();
+
+    // Propagate activation
+    if (a.activation > 0.1) b.activation = Math.max(b.activation, a.activation * 0.3);
+  });
+
+  // Nodes
+  graphNodes.forEach(n => {
+    const isHov = hoveredNode && hoveredNode.id === n.id;
+    const isConnected = hoveredNode && graphEdges.find(e => (e.a===n.id&&e.b===hoveredNode.id)||(e.b===n.id&&e.a===hoveredNode.id));
+
+    let color = n.isHub ? '#f97316' : '#38bdf8';
+    let alpha = isHov ? 1 : (isConnected ? 0.9 : 0.6);
+    if (n.activation > 0.1) { color = '#4ade80'; alpha = 1; }
+
+    const r = n.r + (n.activation * 4);
+
+    if (n.isHub || n.activation > 0.1) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r+4, 0, Math.PI*2);
+      ctx.fillStyle = n.isHub ? `rgba(249,115,22,${n.activation*0.4+0.08})` : `rgba(74,222,128,${n.activation*0.5})`;
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, 0, Math.PI*2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (isHov && n.concept) {
+      ctx.fillStyle = '#f97316';
+      ctx.font = 'bold 11px Space Mono';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.concept, n.x, n.y - r - 8);
+    }
+  });
+
+  graphAnimFrame = requestAnimationFrame(animateGraph);
+}
+
+function addNodes() {
+  const canvas = document.getElementById('graph-canvas');
+  for (let i = 0; i < 5; i++) {
+    const id = graphNodes.length;
+    graphNodes.push({
+      id, x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+      vx: 0, vy: 0, degree: Math.floor(Math.random()*3+1),
+      isHub: false, r: Math.random()*2+3, activation: 1, concept: null
+    });
+    // Connect to random hub
+    const hub = Math.floor(Math.random()*5);
+    graphEdges.push({a: hub, b: id, strength: Math.random()*0.5+0.1});
+  }
+}
+
+function highlightHubs() {
+  graphNodes.forEach(n => { if (n.isHub) n.activation = 1; });
+}
+
+function resetGraph() {
+  if (graphAnimFrame) { cancelAnimationFrame(graphAnimFrame); graphAnimFrame = null; }
+  initGraph();
+}
+
+// ─── PROBE ────────────────────────────────────────────────────────────────────
+const conceptData = {
+  currency: {
+    words: ['dollar', 'euro', 'yen', 'pound', 'franc', 'rupee', 'yuan', 'ruble', 'krona', 'peso'],
+    synapses: [2,3,7,8,22,23,45,46,78,79,100,101,145,146,200,201,220,221,280,281],
+    color: '#f97316',
+    desc: '"Currency synapses" — These 20 synapses activate consistently for currency names across English, French, German, and Spanish. Same synapses fire for "dollar" and "dólar".'
+  },
+  country: {
+    words: ['France', 'Japan', 'India', 'Brazil', 'Germany', 'Canada', 'Kenya', 'Chile', 'Poland', 'Egypt'],
+    synapses: [10,11,30,31,55,56,90,91,120,121,160,161,190,191,230,231,260,261,310,311],
+    color: '#38bdf8',
+    desc: '"Country synapses" — These synapses reliably activate for country names and geographic entities. A single synapse cluster handles this concept across all languages.'
+  },
+  numbers: {
+    words: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
+    synapses: [5,6,25,26,50,51,85,86,115,116,155,156,185,186,225,226,255,256,305,306],
+    color: '#a78bfa',
+    desc: '"Number synapses" — Numerical concepts and ordinals share a dedicated synapse cluster. Consistent activation across numerical expressions.'
+  },
+  names: {
+    words: ['Alice', 'Bob', 'Marie', 'Carlos', 'Yuki', 'Priya', 'Omar', 'Sofia', 'Liam', 'Zara'],
+    synapses: [15,16,35,36,60,61,95,96,125,126,165,166,195,196,235,236,265,266,315,316],
+    color: '#4ade80',
+    desc: '"Name synapses" — Proper names — first names especially — activate a specific synapse cluster distinct from common nouns. Cross-cultural name recognition.'
+  },
+  animals: {
+    words: ['dog', 'cat', 'lion', 'eagle', 'dolphin', 'elephant', 'wolf', 'bear', 'fox', 'hawk'],
+    synapses: [18,19,40,41,65,66,98,99,130,131,170,171,198,199,240,241,270,271,320,321],
+    color: '#fb923c',
+    desc: '"Animal synapses" — Biological entities and fauna activate a consistent cluster. Interesting overlap with "nature" and "size" synapses for large vs small animals.'
+  },
+  science: {
+    words: ['photon', 'quark', 'neuron', 'enzyme', 'isotope', 'genome', 'plasma', 'vector', 'tensor', 'orbit'],
+    synapses: [20,21,42,43,68,69,102,103,135,136,172,173,202,203,242,243,272,273,322,323],
+    color: '#22d3ee',
+    desc: '"Science synapses" — Scientific and technical terminology activates a distinct cluster separate from common vocabulary. Domain-specific encoding.'
+  }
+};
+
+let activeConcept = 'currency';
+
+function initProbe() {
+  buildProbeMatrix('probe-matrix', true);
+  buildProbeMatrix('transformer-probe-matrix', false);
+  probeConcept('currency', document.querySelector('.concept-btn'));
+}
+
+function buildProbeMatrix(id, isBdh) {
+  const container = document.getElementById(id);
+  container.innerHTML = '';
+  for (let i = 0; i < 625; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'synapse-cell';
+    cell.style.height = '14px';
+    cell.style.background = '#161b22';
+    container.appendChild(cell);
+  }
+}
+
+function probeConcept(concept, btn) {
+  document.querySelectorAll('.concept-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  activeConcept = concept;
+  document.getElementById('probe-label').textContent = concept.charAt(0).toUpperCase() + concept.slice(1);
+
+  const data = conceptData[concept];
+
+  // BDH matrix — clean monosemantic pattern
+  const bdhCells = document.querySelectorAll('#probe-matrix .synapse-cell');
+  bdhCells.forEach((c, i) => {
+    c.style.transition = 'background 0.4s, opacity 0.4s';
+    if (data.synapses.includes(i)) {
+      c.style.background = data.color;
+      c.style.opacity = '1';
+      c.style.boxShadow = `0 0 4px ${data.color}`;
+    } else if (Math.random() < 0.01) {
+      // Tiny noise
+      c.style.background = data.color;
+      c.style.opacity = '0.15';
+      c.style.boxShadow = 'none';
+    } else {
+      c.style.background = '#161b22';
+      c.style.opacity = '0.4';
+      c.style.boxShadow = 'none';
+    }
+  });
+
+  // Transformer — noisy, no clear pattern
+  const tCells = document.querySelectorAll('#transformer-probe-matrix .synapse-cell');
+  tCells.forEach(c => {
+    c.style.transition = 'background 0.4s';
+    if (Math.random() < 0.35) {
+      const r = Math.floor(Math.random()*200+55);
+      const g = Math.floor(Math.random()*100+20);
+      const b = Math.floor(Math.random()*200+55);
+      c.style.background = `rgb(${r},${g},${b})`;
+      c.style.opacity = (Math.random()*0.6+0.2).toString();
+    } else {
+      c.style.background = '#161b22';
+      c.style.opacity = '0.3';
+    }
+  });
+
+  // Result text
+  const words = data.words;
+  const highlighted = words.map(w => `<span class="highlight-word">${w}</span>`).join(' · ');
+  document.getElementById('probe-result').innerHTML = `
+    <div style="color:var(--muted);font-size:0.65rem;margin-bottom:0.6rem;">CONCEPT TOKENS</div>
+    ${highlighted}
+    <br><br>
+    <div style="color:var(--muted);font-size:0.65rem;margin-bottom:0.4rem;">SYNAPSE BEHAVIOR</div>
+    <span style="color:var(--text)">${data.desc}</span>
+    <br><br>
+    <span style="color:var(--green)">✓ ${data.synapses.length} dedicated synapses identified</span>
+    <span style="color:var(--muted)"> · consistent across languages · monosemantic encoding</span>
+  `;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  initSparsity();
+  // Resize canvases on load
+  setTimeout(() => {
+    const memCanvas = document.getElementById('memory-canvas');
+    if (memCanvas) memCanvas.width = (memCanvas.parentElement.offsetWidth - 48) || 600;
+  }, 100);
+});
+
+window.addEventListener('resize', () => {
+  const section = document.querySelector('.section.active').id.replace('section-','');
+  if (section === 'memory') {
+    const c = document.getElementById('memory-canvas');
+    if (c) { c.width = c.parentElement.offsetWidth - 48; drawMemoryChart(contextLengths, transformerMem, bdhMem, c); }
+  }
+  if (section === 'graph') {
+    const c = document.getElementById('graph-canvas');
+    if (c) c.width = c.parentElement.offsetWidth;
+  }
+});
+</script>
+</body>
+</html>
